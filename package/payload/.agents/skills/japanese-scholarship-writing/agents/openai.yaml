@@ -1,0 +1,6 @@
+interface:
+  display_name: "奨学金・論文作成（Antigravity / Codex共通）"
+  short_description: "最新の共通素材DBと募集要項を参照し、奨学金申請書から小論文・懸賞論文まで一貫作成・検証する"
+  default_prompt: "$japanese-scholarship-writing を使い、ローカルの最新共通素材DBと今回の募集要項を確認したうえで、AI感と一般論を抑えて事実確度を保った文章・論文を作成または推敲してください。"
+policy:
+  allow_implicit_invocation: true

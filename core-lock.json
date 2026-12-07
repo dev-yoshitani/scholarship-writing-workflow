@@ -1,0 +1,25 @@
+{
+  "core_repo": "dev-yoshitani/agent-core",
+  "core_url": "https://github.com/dev-yoshitani/agent-core.git",
+  "core_subdir": "writing",
+  "core_version": "1.0.0",
+  "core_tag": "v0.3.0",
+  "core_commit": "bcf7e702e5c03357bd5396cd6f5cbc882023cdfd",
+  "skills": {
+    "tsuzuri": {
+      "display_version": "1.1.2",
+      "canonical_files": {
+        "SKILL.md": "b104aeb13b08abf5b0f6f58290a94f3c5a1968410c05e8f0517215173e78013a",
+        "scripts/tsuzuri.py": "eb2c4ab8d38f0b39b5961d497e348caf8c35e93b174dc8959950533fa5943a1c"
+      }
+    },
+    "yomiyasu": {
+      "display_version": "3.4.1",
+      "min_semver": "3.4.1",
+      "canonical_files": {
+        "SKILL.md": "e12341e6a5ca956be2589cfcd5fa5675913add02ddd168c5d5cd04f0b22fb709",
+        "scripts/yomiyasu_lint.py": "d536a6d2256c559e60ab4ca237eb9f6ac34f277e5b5c284bd5640b9c39171b53"
+      }
+    }
+  }
+}

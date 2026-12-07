@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "preset": "standard",
+  "description": "汎用奨学金申請書・学習計画書・小論文向け（A4縦・10.5pt・余白25mm）",
+  "page": {
+    "paper": "A4",
+    "width_mm": 210.0,
+    "height_mm": 297.0,
+    "margin_top_mm": 25.0,
+    "margin_bottom_mm": 25.0,
+    "margin_left_mm": 25.0,
+    "margin_right_mm": 25.0
+  },
+  "typography": {
+    "font_name": "游明朝",
+    "font_size_pt": 10.5,
+    "line_spacing": 1.2,
+    "chars_per_line": null,
+    "lines_per_page": null
+  },
+  "structure": {
+    "page_numbers": true,
+    "page_break_on_hr": false,
+    "required_sections": [],
+    "recommended_sections": [],
+    "count_mode": "form",
+    "min_chars": null,
+    "max_chars": null,
+    "abstract_max_chars": null
+  }
+}

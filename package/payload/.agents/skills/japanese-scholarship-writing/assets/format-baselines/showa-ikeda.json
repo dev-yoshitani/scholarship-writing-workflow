@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "preset": "showa-ikeda",
+  "description": "懸賞論文・長文論文向け（昭和池田賞型：A4縦・11pt・35字×40行目安・梗概＋本文＋参考文献＋生成AI注記）",
+  "page": {
+    "paper": "A4",
+    "width_mm": 210.0,
+    "height_mm": 297.0,
+    "margin_top_mm": 25.0,
+    "margin_bottom_mm": 25.0,
+    "margin_left_mm": 25.0,
+    "margin_right_mm": 25.0
+  },
+  "typography": {
+    "font_name": "游明朝",
+    "font_size_pt": 11.0,
+    "line_spacing": 1.25,
+    "chars_per_line": 35,
+    "lines_per_page": 40
+  },
+  "structure": {
+    "page_numbers": true,
+    "page_break_on_hr": true,
+    "required_sections": ["梗概", "参考文献"],
+    "recommended_sections": ["生成AI"],
+    "count_mode": "showa-ikeda",
+    "min_chars": 6000,
+    "max_chars": 12000,
+    "abstract_max_chars": 800
+  }
+}

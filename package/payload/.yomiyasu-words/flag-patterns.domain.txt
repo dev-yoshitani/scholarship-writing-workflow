@@ -1,0 +1,3 @@
+# 奨学金・小論文固有の検出パターン（共通13パターンは agent-core/writing/words/flag-patterns.common.txt から自動合成）
+AIラベル_主事例	主事例
+AIラベル_比較事例	(?:一つ目|二つ目|1つ目|2つ目)の比較事例

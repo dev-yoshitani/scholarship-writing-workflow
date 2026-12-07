@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "preset": "rikokei",
+  "description": "理工系学生科学技術論文コンクール型（A4縦・10.5pt・表紙なし・3,200字以内・参考文献あり）",
+  "page": {
+    "paper": "A4",
+    "width_mm": 210.0,
+    "height_mm": 297.0,
+    "margin_top_mm": 22.0,
+    "margin_bottom_mm": 22.0,
+    "margin_left_mm": 22.0,
+    "margin_right_mm": 22.0
+  },
+  "typography": {
+    "font_name": "游明朝",
+    "font_size_pt": 10.5,
+    "line_spacing": 1.2,
+    "chars_per_line": 40,
+    "lines_per_page": 38
+  },
+  "structure": {
+    "page_numbers": true,
+    "page_break_on_hr": false,
+    "required_sections": ["参考文献"],
+    "recommended_sections": [],
+    "count_mode": "rikokei",
+    "min_chars": null,
+    "max_chars": 3200,
+    "abstract_max_chars": null
+  }
+}
