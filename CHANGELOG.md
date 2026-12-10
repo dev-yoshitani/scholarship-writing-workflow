@@ -1,5 +1,11 @@
 # Changelog
 
+## v2.1.1 (2026-12-10)
+
+- 提出用の `.docx` を組み立てる `scripts/build_submission_docx.py`（表紙・目次・セクション別ページ番号・フォント固定）と、Word で目次を更新して PDF を書き出す `scripts/word_export_pdf.ps1` をスキルに戻しました。v2.1.0 の更新で導入先から消えていました。
+- `SKILL.md` の Stage 5 と `references/local-workflow.md` の「4.1 提出用 Word / PDF の実務チェック」を戻しました。
+- `install_all.py` が、配布物にないファイルを確認なしで削除しないようにしました。手で追加したファイルは残して `[kept]` と表示します。以前の版で配布物から外したファイルと、前回の導入で置いたファイルだけを削除します。
+
 ## v2.1.0 (2026-12-07)
 
 - 共通基盤を統合版 Agent Core（`https://github.com/dev-yoshitani/agent-core.git`、`v0.3.0`）へ移行し、`core-lock.json` を公開確定版へ固定しました（原稿監査の下限要件は Agent Core 0.2 以上を維持）。

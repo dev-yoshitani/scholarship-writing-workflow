@@ -579,6 +579,94 @@ class TestScholarshipWorkflow(unittest.TestCase):
                 parsed_yaml = yaml.safe_load((root_skill / "agents" / "openai.yaml").read_text(encoding="utf-8"))
                 self.assertTrue(parsed_yaml["policy"]["allow_implicit_invocation"])
 
+    def test_install_all_keeps_unknown_files_and_removes_dropped_ones(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            ws, ag, cx = base / "workspace", base / "ag", base / "cx"
+            ws.mkdir()
+            kw = dict(workspace=ws, antigravity_skills=ag, codex_skills=cx, user_config=None)
+            install_all.apply_plan(install_all.build_plan(**kw), ws)
+
+            codex_scripts = cx / "japanese-scholarship-writing" / "scripts"
+            user_added = codex_scripts / "my_local_helper.py"
+            user_added.write_text("# added by hand\n", encoding="utf-8")
+            retired = codex_scripts / "scholarship_runtime.py"
+            retired.write_text("# retired in v2.0.1\n", encoding="utf-8")
+
+            kept: list[str] = []
+            ops = install_all.build_plan(**kw, kept_unknown=kept)
+            self.assertIn("codex_japanese-scholarship-writing/scripts/my_local_helper.py", kept)
+            self.assertFalse(any(o.target == user_added for o in ops))
+            self.assertTrue(any(o.kind == "delete" and o.target == retired for o in ops))
+            install_all.apply_plan(ops, ws)
+            self.assertTrue(user_added.is_file())
+            self.assertFalse(retired.exists())
+
+            # A file the installer itself placed earlier is removed once it leaves the payload.
+            ledger = json.loads((ws / install_all.INSTALLED_HASHES_FILE).read_text(encoding="utf-8"))
+            ledger["managed_files"]["codex_japanese-scholarship-writing"].append("scripts/dropped_tool.py")
+            (ws / install_all.INSTALLED_HASHES_FILE).write_text(json.dumps(ledger), encoding="utf-8")
+            dropped = codex_scripts / "dropped_tool.py"
+            dropped.write_text("# shipped by an older release\n", encoding="utf-8")
+            ops = install_all.build_plan(**kw)
+            self.assertTrue(any(o.kind == "delete" and o.target == dropped for o in ops))
+
+    def test_skill_docs_only_reference_shipped_scripts(self) -> None:
+        import re
+
+        shipped = {p.name for p in SCRIPTS_DIR.iterdir() if p.is_file()}
+        for doc in [SKILL_DIR / "SKILL.md", *sorted((SKILL_DIR / "references").glob("*.md"))]:
+            for name in re.findall(r"scripts[\\/]([A-Za-z0-9_]+\.(?:py|ps1))", doc.read_text(encoding="utf-8")):
+                self.assertIn(name, shipped, msg=f"{doc.name} references missing script {name}")
+
+    def test_build_submission_docx_layout(self) -> None:
+        draft = "\n".join(
+            [
+                "# 梗概",
+                "架空の梗概です。",
+                "# 本文",
+                "## 1. はじめに",
+                "架空の本文です。",
+                "| 項目 | 値 |",
+                "| --- | --- |",
+                "| 長さ | 10 mm |",
+                "# 参考文献一覧",
+                "[1] 架空著者『架空の本』架空出版, 2026.",
+                "# 生成AIの利用に関する注記",
+                "構成の相談に生成AIを使用した。",
+            ]
+        )
+        cover_info = {
+            "contest": "架空論文賞",
+            "theme": "その他",
+            "subtitle": "架空の副題",
+            "school": "架空大学",
+            "faculty": "架空学部",
+            "grade": "1年",
+            "age": "【要記入】",
+            "name": "【要記入】",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            (base / "draft.md").write_text(draft, encoding="utf-8")
+            (base / "cover.json").write_text(json.dumps(cover_info, ensure_ascii=False), encoding="utf-8")
+            out = base / "out.docx"
+            result = subprocess.run(
+                [sys.executable, "-I", "-X", "utf8", str(SCRIPTS_DIR / "build_submission_docx.py"),
+                 str(base / "draft.md"), str(base / "cover.json"), str(out)],
+                capture_output=True, text=True, encoding="utf-8",
+            )
+            self.assertEqual(result.returncode, 0, msg=result.stderr)
+            doc = Document(str(out))
+            texts = "\n".join(p.text for p in doc.paragraphs)
+            for expected in ("架空論文賞", "課題：その他", "架空の本文です。", "構成の相談に生成AIを使用した。"):
+                self.assertIn(expected, texts)
+            self.assertEqual(len(doc.sections), 3)
+            self.assertEqual(len(doc.tables), 1)
+            body_xml = doc.element.xml
+            self.assertIn("lowerRoman", body_xml)
+            self.assertIn("TOC", body_xml)
+
     def test_ai_perspective_detection(self) -> None:
         text = (FIXTURES_DIR / "sample_ai_perspective_5_3.md").read_text(encoding="utf-8")
         res = draft_audit.audit_text(text, count_mode="showa-ikeda", require_ai_note=True)

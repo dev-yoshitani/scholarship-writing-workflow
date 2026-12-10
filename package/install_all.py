@@ -240,6 +240,31 @@ def _load_installed_hashes(ws: Path) -> dict[str, str]:
         return {}
 
 
+def _load_managed_files(ws: Path) -> dict[str, set[str]]:
+    p = ws / INSTALLED_HASHES_FILE
+    if not p.is_file():
+        return {}
+    try:
+        data = json.loads(p.read_text(encoding="utf-8-sig"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    managed = data.get("managed_files") if isinstance(data, dict) else None
+    if not isinstance(managed, dict):
+        return {}
+    return {str(k): {str(x) for x in v} for k, v in managed.items() if isinstance(v, list)}
+
+
+# Files dropped from the payload before managed_files was recorded; safe to delete without a ledger entry.
+RETIRED_DOMAIN_FILES = frozenset(
+    {
+        "references/applicant-materials.md",
+        "references/local-loops.md",
+        "scripts/intake_audit.py",
+        "scripts/scholarship_runtime.py",
+    }
+)
+
+
 class Operation:
     def __init__(self, kind: str, target: Path, backup_rel: str, old_bytes: bytes | None, new_bytes: bytes | None):
         self.kind = kind  # write | delete
@@ -259,6 +284,7 @@ def build_plan(
     force_overwrite_custom: bool = False,
     update_user_config: bool = False,
     skipped_custom: list[str] | None = None,
+    kept_unknown: list[str] | None = None,
 ) -> list[Operation]:
     if not SKILL_SRC.is_dir():
         raise FileNotFoundError(f"ソーススキルが見つかりません: {SKILL_SRC}")
@@ -267,6 +293,8 @@ def build_plan(
     ws = workspace.resolve()
     prev_hashes = _load_installed_hashes(ws)
     next_hashes = dict(prev_hashes)
+    prev_managed = _load_managed_files(ws)
+    next_managed = {label: sorted(rels) for label, rels in prev_managed.items()}
 
     # 1. Mirror-sync domain skill (japanese-scholarship-writing) to workspace + global,
     #    and sync shared core skills (tsuzuri, yomiyasu, review-core) to global only.
@@ -283,13 +311,19 @@ def build_plan(
 
     for label, target_dir in domain_targets:
         existing_map = _collect_tree_bytes(target_dir)
+        previously_installed = prev_managed.get(label, set())
         for rel, new_raw in domain_src_map.items():
             old_raw = existing_map.get(rel)
             if old_raw != new_raw:
                 ops.append(Operation("write", target_dir / Path(*rel.split("/")), f"{label}/{rel}", old_raw, new_raw))
         for rel, old_raw in existing_map.items():
-            if rel not in domain_src_map:
+            if rel in domain_src_map:
+                continue
+            if rel in previously_installed or rel in RETIRED_DOMAIN_FILES:
                 ops.append(Operation("delete", target_dir / Path(*rel.split("/")), f"{label}/{rel}", old_raw, None))
+            elif kept_unknown is not None:
+                kept_unknown.append(f"{label}/{rel}")
+        next_managed[label] = sorted(domain_src_map)
 
     if sync_global and core_dir is not None:
         shared_bundles = [
@@ -465,7 +499,15 @@ def build_plan(
     # 5. Record installed hashes for custom-edit protection
     hashes_path = ws / INSTALLED_HASHES_FILE
     hashes_payload = (
-        json.dumps({"schema_version": 1, "files": dict(sorted(next_hashes.items()))}, ensure_ascii=False, indent=2)
+        json.dumps(
+            {
+                "schema_version": 1,
+                "files": dict(sorted(next_hashes.items())),
+                "managed_files": dict(sorted(next_managed.items())),
+            },
+            ensure_ascii=False,
+            indent=2,
+        )
         + "\n"
     ).encode("utf-8")
     old_hashes_raw = hashes_path.read_bytes() if hashes_path.is_file() else None
@@ -565,6 +607,7 @@ def main() -> int:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
     skipped_custom: list[str] = []
+    kept_unknown: list[str] = []
     ops = build_plan(
         workspace=ws,
         antigravity_skills=Path(args.antigravity_skills),
@@ -574,6 +617,7 @@ def main() -> int:
         force_overwrite_custom=args.force_overwrite_custom,
         update_user_config=args.update_user_config,
         skipped_custom=skipped_custom,
+        kept_unknown=kept_unknown,
     )
 
     writes = sum(1 for o in ops if o.kind == "write")
@@ -583,6 +627,11 @@ def main() -> int:
         print(f"手動編集を保護してスキップ: {len(skipped_custom)}件")
         for rel in skipped_custom:
             print(f"  [protected] {rel}")
+
+    if kept_unknown:
+        print(f"配布物にないファイルを削除せず保持: {len(kept_unknown)}件（不要なら手動で削除してください）")
+        for rel in kept_unknown:
+            print(f"  [kept] {rel}")
 
     if args.check:
         try:

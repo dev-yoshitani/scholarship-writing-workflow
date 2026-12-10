@@ -97,6 +97,7 @@ description: 本人の日本語奨学金申請書（志望動機・自己PR・�
    - **Pass 3（事実確度回帰チェック＋機械検査）**: `scripts/draft_audit.py audit --auto-db --yomiyasu-lint --yomiyasu-doc-type paper`（改稿時は `compare`）で検証する。**注意：`compare` の注意を消すためだけに「記録から確認できておらず」等の不自然な防衛表現へ逆戻りさせない。**
 6. **Stage 5（Word出力・OOXML検証・独立6工程レビュー）**:
    - Word提出が必要な場合は `scripts/build_docx.py`（書式ベースラインJSON読込）で `.docx` を生成し、`scripts/validate_artifacts.py <out.docx> --preset <preset> --md <draft.md>` で A4設定・PAGEフィールド・必須セクション・未確定マーカー・MD同期文字数比を検証する。
+   - **提出用の最終版**は `scripts/build_submission_docx.py`（表紙・目次・セクション別ページ番号・フォント固定）で作り、Word がある環境では `scripts/word_export_pdf.ps1` で目次を更新して PDF を書き出す。PDF の埋め込みフォントと全ページの見た目を確認する（`references/local-workflow.md` 4.1）。
    - 最終提出版にする前に、**独立6工程レビュー（`references/six-stage-review.md`）**を実施して重大指摘を解消する。起動方法は利用環境に応じたアダプタ（Antigravity `/swarm`、T3 Code `/cross-swarm`、Codex 独立 Verifier、単独フォールバック）を選ぶ。別環境のセカンドオピニオンが必要な場合は `references/codex-delegation.md` / `references/cross-agent-review.md` を参照する。
 
 ---
