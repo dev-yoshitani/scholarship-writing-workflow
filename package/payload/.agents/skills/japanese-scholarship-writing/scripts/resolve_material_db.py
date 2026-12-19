@@ -21,6 +21,9 @@ DEFAULT_WORKSPACE_DIR: Path | None = None
 USER_CONFIG_PATH = Path.home() / ".config" / "scholarship-writing-workflow" / "config.json"
 PROJECT_CONFIG_NAME = ".scholarship-workflow.json"
 DATE_RE = re.compile(r"(\d{4})[-_/年](\d{1,2})[-_/月](\d{1,2})")
+DB_NAME_TOKEN = "共通素材DB"
+DB_LIKE_RE = re.compile(r"(?<![a-z])db(?![a-z])|素材", re.IGNORECASE)
+INSTRUCTION_FILE_NAMES = frozenset({"agents.md", "gemini.md", "claude.md", "readme.md", "changelog.md"})
 
 
 def _read_toml_profile(path: Path | None = None) -> tuple[dict[str, Any] | None, Path | None]:
@@ -73,14 +76,60 @@ def _extract_date_tuple(filename: str) -> tuple[int, int, int]:
     return (int(m.group(1)), int(m.group(2)), int(m.group(3)))
 
 
+def _is_skipped_name(name: str) -> bool:
+    lower = name.lower()
+    return name.startswith(".") or any(tok in lower for tok in ("backup", "bak", "tmp", "copy"))
+
+
 def _is_candidate_db(path: Path) -> bool:
     if not path.is_file() or path.suffix.lower() != ".md":
         return False
-    name = path.name
-    lower = name.lower()
-    if name.startswith(".") or any(tok in lower for tok in ("backup", "bak", "tmp", "copy")):
+    if _is_skipped_name(path.name):
         return False
-    return "共通素材DB" in name
+    return DB_NAME_TOKEN in path.name
+
+
+def find_newer_unconventional_mds(db_path: Path) -> list[Path]:
+    """List DB-like .md files beside db_path that miss the naming rule but look newer than it.
+
+    Newer means a later filename date when both names carry one, otherwise a later mtime.
+    Only names containing "db"/"素材" or a date are considered, and instruction files are skipped.
+    """
+    directory = db_path.parent
+    if not directory.is_dir():
+        return []
+    db_date = _extract_date_tuple(db_path.name)
+    try:
+        db_mtime = db_path.stat().st_mtime_ns
+    except OSError:
+        return []
+    db_resolved = db_path.resolve()
+    newer: list[Path] = []
+    for p in directory.iterdir():
+        if not p.is_file() or p.suffix.lower() != ".md" or p.resolve() == db_resolved:
+            continue
+        name = p.name
+        if DB_NAME_TOKEN in name or _is_skipped_name(name) or name.lower() in INSTRUCTION_FILE_NAMES:
+            continue
+        p_date = _extract_date_tuple(name)
+        if p_date == (0, 0, 0) and not DB_LIKE_RE.search(p.stem):
+            continue
+        if p_date != (0, 0, 0) and db_date != (0, 0, 0):
+            is_newer = p_date > db_date
+        else:
+            is_newer = p.stat().st_mtime_ns > db_mtime
+        if is_newer:
+            newer.append(p.resolve())
+    return sorted(newer, key=lambda x: x.name)
+
+
+def newer_unconventional_warnings(db_path: Path) -> list[str]:
+    return [
+        f"命名規則に合わない、より新しい .md があります: {p.name}"
+        f"（ファイル名に「{DB_NAME_TOKEN}」がないため候補外。採用したDB: {db_path.name}）。"
+        "最新のDBなら --db で指定するか、ファイル名を「奨学金応募文章・共通素材DB（YYYY-MM-DD更新）.md」の形に直してください。"
+        for p in find_newer_unconventional_mds(db_path)
+    ]
 
 
 def _pick_latest_db_in_dir(directory: Path) -> Path | None:
@@ -262,11 +311,15 @@ def main() -> int:
 
     try:
         db_path, source = resolve_db(args.db)
+        warnings = [] if source == "cli:--db" else newer_unconventional_warnings(db_path)
+        for msg in warnings:
+            print(f"WARNING: {msg}", file=sys.stderr)
         if args.print_path:
             print(str(db_path))
             return 0
         meta = get_db_metadata(db_path, source)
         if args.json:
+            meta["warnings"] = warnings
             print(json.dumps(meta, ensure_ascii=False, indent=2))
         else:
             print(f"Path: {meta['path']}")

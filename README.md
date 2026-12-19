@@ -7,7 +7,7 @@
 ### 1. 2 つのトラック（軽量性と厳密性の両立）
 - **`short` トラック（奨学金申請書：概ね 50〜1,200 字）**
   - 志望動機・自己PR・学業・課外活動・資金使途などに対応します。
-  - `yomiyasu` 推敲＋`draft_audit.py` で軽量に単独完結させます。
+  - `draft_audit.py --yomiyasu-lint`（yomiyasu はスクリプトだけを使い、SKILL.md は読まない）で軽量に単独完結させます。
 - **`essay` トラック（小論文・懸賞論文：概ね 1,500〜12,000 字）**
   - **Stage 0（受付と隔離）**: 公式要項・字数ルール・AI規定を確認し、`applications/<case>/` へ隔離します。
   - **Stage 1（論旨シャープネスゲート）**: 置換テスト・判断の逆転条件・公平比較対照・本人にしか答えられない最大3問を先に確定して往復を最小化します。
@@ -74,3 +74,5 @@ python -m pip install "agent-core @ git+https://github.com/dev-yoshitani/agent-c
 
 ローカル開発でチェックアウトを使う場合は、同じ Python 環境で
 `python -m pip install -e <agent-core のパス>` を実行します。
+
+スキルには agent-core を同梱しません（`lib/` は作りません）。`draft_audit.py` は pip で導入した agent-core を使い、見つからなければ導入コマンドを示して終了コード 2 で止まります。`install_all.py` も agent-core がなければ警告を出します。agent-core を `lib/` に同梱した未公開ビルドで配置したコピーが残っている場合、`install_all.py` が `lib/agent_core/`・`lib/CORE_COMMIT`・`scripts/_core_path.py` をバックアップしてから撤去します（`lib/` 内のそれ以外のファイルは残します）。

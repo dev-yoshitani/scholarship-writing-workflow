@@ -2,7 +2,7 @@
 
 対象：概ね 1,500〜12,000 字の懸賞論文、テーマ小論文、技術論文コンクール（例：昭和池田賞型、理工系学生科学技術論文コンクール型など）。
 
-過去の履歴で「10〜19回の往復」「一般論への出戻り」「スレッド混線」「AI注記の脱落」が起きた教訓から、**Antigravity 内で完結できる Stage 0〜5 ＋ 独立6工程レビュー**の順に進める。
+過去の履歴で「10〜19回の往復」「一般論への出戻り」「スレッド混線」「AI注記の脱落」が起きた教訓から、**Stage 0〜5 ＋ 独立6工程レビュー**の順に進める。各 Stage を飛ばさない。
 
 ---
 
@@ -54,9 +54,9 @@
 
 ## Stage 4: `tsuzuri`構造検査 ＋ AI感除去 ＋ `yomiyasu`推敲 ＋ 事実確度回帰監査
 
-1. **`tsuzuri` 構造・cold-read 検査**: 同梱の `tsuzuri` スキルを使い、必ず一時フォルダへ原稿の写しを置いて `TSUZURI_NO_GITIGNORE=1`＋一時 `TSUZURI_REGISTRY` で実行し、章間の飛び・重複・未回収の伏線を点検する（手順は `references/six-stage-review.md` 参照）。
+1. **`tsuzuri` 構造・cold-read 検査**: 導入済みの `tsuzuri` スキルを `review-core/references/tsuzuri-isolated.md` に従って使う。必ず一時フォルダへ原稿の写しを置き、`TSUZURI_NO_GITIGNORE=1`＋一時 `TSUZURI_REGISTRY` で実行して、章間の飛び・重複・未回収の伏線・読解負荷を点検する（ワークスペースの `.gitignore` を汚さない。レビュー工程4は `references/six-stage-review.md`）。
 2. `references/anti-ai-style.md` の Layer A（AI目線・監査官調・防衛的AI語の削除）と Layer B（スライド調見出し・定型句・メタ宣言の削除）を実施する。
-3. 導入済みの `yomiyasu` スキル（`--doc-type paper --stance=説明 --fact-gaps`）で文脈と係り受け・不要な装飾・漢語の詰まりを推敲する（`yomiyasu` の確認記録ブロックは提出ファイルへ混ぜない）。
+3. 導入済みの `yomiyasu/SKILL.md` の手順に従い、`--doc-type paper --stance=説明 --fact-gaps` を基準に、文長・読点・否定対比・比喩・直訳語・係り受け・漢語の詰まりを推敲する（`yomiyasu` 出力の `### 変えたところ`・`### 確認の記録` などのメタ欄は提出用 `.md`/`.docx` へ混ぜない）。
 4. 短縮・自然な言い換えの直後に、Layer C（事実確度回帰チェック）で因果・計測・時制の逸脱がないか確認する（「共有チャンネル／作業前の資料には載っていない」を無理に「記録から確認できておらず」「資料から読み取れない」へ戻さない）。
 5. `scripts/draft_audit.py` を必ず実行する：
    ```powershell
@@ -76,5 +76,6 @@
    - 理工系学生論文型（A4縦・10.5pt・表紙不要・3,200字以内）：`--preset rikokei`
    - 標準レポート型：`--preset standard`
 2. `scripts/validate_artifacts.py <out.docx> --preset <preset> --md <draft.md> --json` で A4・PAGEフィールド・必須セクション・未確定マーカー・MD同期文字数比を検証する。
-3. 最終提出版にする前に、**Antigravity 内完結の独立6工程レビュー**（`references/six-stage-review.md`、`/swarm`）を実施する。必要時のみ Codex（`references/codex-delegation.md`）へセカンドオピニオン確認を依頼する。
-4. 出力後に Word 上のページ数・表の崩れ・表紙の要記入欄（氏名・満年齢等、必要な場合）・最終文字数を確認して引き渡す。
+3. **提出用の最終版**は `scripts/build_submission_docx.py`（表紙・目次・セクション別ページ番号・フォント固定）で作り、Word がある環境では `scripts/word_export_pdf.ps1` で目次を更新して PDF を書き出す。PDF の埋め込みフォントと全ページの見た目を確認する（`references/local-workflow.md` 4.1）。
+4. 最終提出版にする前に、**独立6工程レビュー**（`references/six-stage-review.md`）を実施して重大指摘を解消する。別環境のセカンドオピニオンが必要な場合だけ `references/codex-delegation.md`・`references/cross-agent-review.md` を使う。
+5. 出力後に Word 上のページ数・表の崩れ・表紙の要記入欄（氏名・満年齢等、必要な場合）・最終文字数を確認して引き渡す。

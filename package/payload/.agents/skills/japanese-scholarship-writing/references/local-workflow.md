@@ -35,7 +35,9 @@
 5. `%USERPROFILE%\.config\scholarship-writing-workflow\config.json`
 6. 既定パス `<SCHOLARSHIP_WORKSPACE>`
 
-対象がディレクトリの場合、`奨学金応募文章・共通素材DB*.md` を検索し、ファイル名の日付（`YYYY-MM-DD`）が最も新しいファイル（同日時は更新時刻が新しいもの）を自動採用する。
+対象がディレクトリの場合、ファイル名に `共通素材DB` を含む `.md` を検索し、ファイル名の日付（`YYYY-MM-DD`）が最も新しいファイル（同日時は更新時刻が新しいもの）を自動採用する。
+
+同じフォルダに、命名規則に合わない（`共通素材DB` を含まない）のに採用したDBより新しい `.md`（例：`db_2026_12_5.md`）があると、`resolve_material_db.py` は標準エラーに `WARNING` を出し、`--json` の `warnings` にも載せる。日付はファイル名の日付で比べ、日付がなければ更新時刻で比べる。DBらしい名前（`db`・`素材` を含むか日付を含む）だけを対象とし、`AGENTS.md` などの指示ファイルは除く。警告が出たら、どれが最新のDBかを本人に確かめ、`--db` で指定するかファイル名を `奨学金応募文章・共通素材DB（YYYY-MM-DD更新）.md` の形に直してもらう。
 
 ---
 
@@ -45,11 +47,21 @@
 | --- | --- | --- |
 | `resolve_material_db.py` | 最新素材DBのパス・SHA-256・メタ情報取得 | Python 3.10+ 標準ライブラリのみ |
 | `init_application.py` | `applications/<case>/` 案件フォルダと作業台帳の初期化 | Python 3.10+ 標準ライブラリのみ |
-| `draft_audit.py` | `audit`（文字数・引用・AI注記・AI目線・防衛的AI語・PII/NG語・`yomiyasu` lint）と `compare`（確度回帰検査） | Python 3.10+ 標準ライブラリのみ |
+| `draft_audit.py` | `audit`（文字数・引用・AI注記・AI目線・防衛的AI語・PII/NG語・`yomiyasu` lint）と `compare`（確度回帰検査） | pip で導入した `agent-core`（0.2 以上、推奨 0.3） |
 | `build_docx.py` | 書式ベースライン JSON に基づき Markdown から Word（`.docx`）を生成 | `python-docx` |
 | `validate_artifacts.py` | `.docx` の OOXML 構造検査（A4・PAGEフィールド・必須セクション・未確定マーカー・MD同期文字数比） | Python 3.10+ 標準ライブラリのみ |
 | `start_application.py` | 対話型／CLI起動ランチャー（`START_APPLICATION.bat` から呼出、Antigravity主担当＋Codexセカンドオピニオン） | Python 3.10+ 標準ライブラリのみ |
 | `prepare_review_round.py` | 独立6工程レビュー／クロスエージェント査読の `HANDOFF.md`・`REVIEW_CONTEXT.json`・`ANTIGRAVITY_SWARM_PROMPT.txt` 生成 | Python 3.10+ 標準ライブラリのみ |
+
+### 3.1 agent-core の導入
+
+スキルには agent-core を同梱しない。監査を実行する Python 環境で、公開タグを指定して導入する。
+
+```powershell
+python -m pip install "agent-core @ git+https://github.com/dev-yoshitani/agent-core.git@v0.3.0"
+```
+
+ローカルのチェックアウトを使う場合は `python -m pip install -e <agent-core のパス>`。未導入のとき `draft_audit.py` は導入コマンドを示して終了コード 2 で止まる。`--yomiyasu-lint` が使う `yomiyasu_lint.py` も、この agent-core が持つ `writing/vendor/yomiyasu` から解決される。
 
 Windows 環境では日本語パス・UTF-8出力を扱うため、コマンド実行時は `python -B -X utf8 <script> ...` を `pathlib` ベースのまま直接呼び出す。`python` が見つからない場合のみ `py -3` 等を試す。
 

@@ -38,4 +38,25 @@
 ## 4. 文字数とフォーム貼り付けの注意
 
 - 特に指定がなければ、本文の全角文字・半角文字・句読点・括弧を各1字として数え（見出し・末尾の文字数ラベルは除外）、上限の **90〜95%**（5〜10%の余白）を目安にする。
-- 仕上げ時には `core-and-voice.md` / `anti-ai-style.md` で「AI目線」と定型句を取り除き、導入済みの場合は `yomiyasu`（`--doc-type essay --stance=説明`）で文を整えたうえで、最後に `scripts/draft_audit.py audit <file> --count-mode form --max-chars <上限> --auto-db --yomiyasu-lint --yomiyasu-doc-type essay` を実行し、フォーム貼り付け後の再確認を案内する。
+- 過去文を使い回さず、今回の設問に合わせて組み直す。
+
+---
+
+## 5. 仕上げと機械検査（yomiyasu はスクリプトだけ使う）
+
+`short` では `yomiyasu/SKILL.md` を読まない。推敲の観点は `core-and-voice.md` と `anti-ai-style.md` で足り、yomiyasu は `draft_audit.py` から `yomiyasu_lint.py` を呼ぶ形だけで使う。tsuzuri と独立6工程レビューも必須にしない。
+
+1. `core-and-voice.md` と `anti-ai-style.md`（Layer A〜C）で、AI目線・防衛的AI語・定型句・スライド調を取り除く。
+2. 次を実行する（既存文の修正では `compare <修正前> <修正後>` も実行する）。
+   ```powershell
+   python -B -X utf8 <skill_dir>/scripts/draft_audit.py audit <draft.md> --count-mode form --max-chars <上限> --auto-db --yomiyasu-lint --yomiyasu-doc-type essay
+   ```
+3. `[yomiyasu]` の指摘は候補として読み、本人の一人称・体験の語り・熱意を保ったまま、不自然な比喩・不要な「もちろん、」・2文の否定対比・漢語の詰まり・過剰な読点・ダッシュ装飾だけを局所的に直す。指摘を消すためだけに事実の確度を変えない。
+4. `[yomiyasu] available=False` のときは yomiyasu を探しに行かず、Layer A〜C のチェックリストと残りの検査結果で仕上げる。
+5. 文字数（原則として上限の90〜95%。指示があればそれに従う）・禁止表現・プレースホルダ漏れを直して再実行する。
+
+---
+
+## 6. 出力
+
+完成稿、実測文字数と数え方、本文外の確認事項（結論を左右する点だけ、最大3点）を返す。確認事項は本文に混ぜない。フォームへ貼り付けた後に文字数を再確認するよう案内する。

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `SKILL.md` を入口だけにしました（126行・7,277字 → 55行・2,628字）。Mode・Track の表、素材DBの解決、どの参照文書をいつ読むか、優先順位と停止条件だけを残し、Stage 0〜5 の詳細は `references/essay-workflow.md` に一本化しました。環境別アダプタの説明は削りました。
+- `short` トラックでは `yomiyasu/SKILL.md` を読まず、`draft_audit.py audit --yomiyasu-lint` の指摘だけを使うようにしました（`references/short-application.md` 5）。書き始める前に読む量は約3.2万字から約1.2万字に減ります。
+- スキルに agent-core を同梱しない方針を明記しました。`draft_audit.py` は agent-core がないと導入コマンドを示して終了コード 2 で止まり、`install_all.py` は警告を出します。agent-core を `lib/` に同梱した未公開ビルドの配置物（`lib/agent_core/`・`lib/CORE_COMMIT`・`scripts/_core_path.py`）は、`install_all.py` がバックアップしてから撤去します。
+- `resolve_material_db.py` は、命名規則に合わない（`共通素材DB` を含まない）のに採用したDBより新しい `.md`（例：`db_2026_12_5.md`）が同じフォルダにあると警告します（標準エラーと `--json` の `warnings`）。`draft_audit.py --auto-db` も同じ警告を出します。引数と終了コードは変わりません。
+
 ## v2.1.1 (2026-12-10)
 
 - 提出用の `.docx` を組み立てる `scripts/build_submission_docx.py`（表紙・目次・セクション別ページ番号・フォント固定）と、Word で目次を更新して PDF を書き出す `scripts/word_export_pdf.ps1` をスキルに戻しました。v2.1.0 の更新で導入先から消えていました。

@@ -13,6 +13,6 @@
 3. **一般論・AI目線・防衛的AI語の防止と 2段階推敲（`tsuzuri` ＋ `yomiyasu`）**:
    - 新規論文では Stage 1（置換テスト・判断逆転条件・公平比較対照・最大3問）を先に固める。
    - AI目線・防衛的AI語の禁止および逆戻り禁止は `review-core/references/anti-ai-style-core.md` を厳守する。
-   - 長文（`essay`）では、`agent-core/writing` 管理の **`tsuzuri`**（`review-core/references/tsuzuri-isolated.md` に従い非汚染実行）で構造・cold-read を整えた後、**`yomiyasu`** および `.yomiyasu-words/flag-patterns.txt`（共通＋奨学金差分の合成版）で当事者文体へ推敲する（`short` は `yomiyasu` のみで軽量完結）。
+   - 長文（`essay`）では、`agent-core/writing` 管理の **`tsuzuri`**（`review-core/references/tsuzuri-isolated.md` に従い非汚染実行）で構造・cold-read を整えた後、**`yomiyasu`** および `.yomiyasu-words/flag-patterns.txt`（共通＋奨学金差分の合成版）で当事者文体へ推敲する（`short` は `yomiyasu/SKILL.md` を読まず、`draft_audit.py --yomiyasu-lint` の指摘だけで軽量に完結させる）。
    - 出力前に `draft_audit.py audit --auto-db --yomiyasu-lint`（改稿時は `compare`、Word提出時は `validate_artifacts.py`）を必ず実行する。
    - 長文の最終提出版は、独立6工程レビュー（`references/six-stage-review.md`）で利用環境のアダプタを用いて確認する。
