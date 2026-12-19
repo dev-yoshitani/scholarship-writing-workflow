@@ -23,13 +23,16 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
-from resolve_material_db import extract_db_guard_phrases, resolve_db  # noqa: E402
+from resolve_material_db import extract_db_guard_phrases, newer_unconventional_warnings, resolve_db  # noqa: E402
 
 COUNT_MODES = ("raw", "no-newlines", "no-whitespace", "form", "showa-ikeda", "rikokei")
 
 CORE_GUIDANCE = (
-    "Agent Core 0.2 以上が必要です。"
-    "python -m pip install -e <agent-core のパス> を実行してください。"
+    "ERROR: agent-core（0.2 以上、推奨 0.3）が見つかりません。このスキルは agent-core を同梱せず、"
+    "pip で導入した版を使います。\n"
+    f"この Python（{sys.executable}）で次を実行してください:\n"
+    '  python -m pip install "agent-core @ git+https://github.com/dev-yoshitani/agent-core.git@v0.3.0"\n'
+    "ローカルのチェックアウトを使う場合は python -m pip install -e <agent-core のパス>"
 )
 ESCALATION_ERROR_CODES = [
     "causal_hedge",
@@ -741,7 +744,10 @@ def main() -> int:
         db_path: Path | None = None
         if args.db or args.auto_db:
             try:
-                db_path, _ = resolve_db(args.db, cwd=target.parent)
+                db_path, db_source = resolve_db(args.db, cwd=target.parent)
+                if db_source != "cli:--db":
+                    for msg in newer_unconventional_warnings(db_path):
+                        print(f"WARNING: {msg}", file=sys.stderr)
             except FileNotFoundError:
                 if args.db:
                     print(f"ERROR: 指定DBが見つかりません: {args.db}", file=sys.stderr)

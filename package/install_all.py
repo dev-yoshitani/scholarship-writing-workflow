@@ -261,8 +261,20 @@ RETIRED_DOMAIN_FILES = frozenset(
         "references/local-loops.md",
         "scripts/intake_audit.py",
         "scripts/scholarship_runtime.py",
+        # Left by an unreleased build that vendored agent-core inside the skill; the pip package is used instead.
+        "scripts/_core_path.py",
+        "lib/CORE_COMMIT",
     }
 )
+RETIRED_DOMAIN_PREFIXES = ("lib/agent_core/",)
+
+AGENT_CORE_INSTALL_HINT = (
+    'python -m pip install "agent-core @ git+https://github.com/dev-yoshitani/agent-core.git@v0.3.0"'
+)
+
+
+def _is_retired_domain_file(rel: str) -> bool:
+    return rel in RETIRED_DOMAIN_FILES or rel.startswith(RETIRED_DOMAIN_PREFIXES)
 
 
 class Operation:
@@ -319,7 +331,7 @@ def build_plan(
         for rel, old_raw in existing_map.items():
             if rel in domain_src_map:
                 continue
-            if rel in previously_installed or rel in RETIRED_DOMAIN_FILES:
+            if rel in previously_installed or _is_retired_domain_file(rel):
                 ops.append(Operation("delete", target_dir / Path(*rel.split("/")), f"{label}/{rel}", old_raw, None))
             elif kept_unknown is not None:
                 kept_unknown.append(f"{label}/{rel}")
@@ -619,6 +631,14 @@ def main() -> int:
         skipped_custom=skipped_custom,
         kept_unknown=kept_unknown,
     )
+
+    if _resolve_core_dir() is None:
+        print(
+            "WARNING: agent-core が見つかりません。tsuzuri・yomiyasu・review-core の同期と"
+            "flag-patterns.txt の合成を省きました。原稿監査（draft_audit.py）も動きません。"
+            f"次のコマンドで導入してから再実行してください: {AGENT_CORE_INSTALL_HINT}",
+            file=sys.stderr,
+        )
 
     writes = sum(1 for o in ops if o.kind == "write")
     deletes = sum(1 for o in ops if o.kind == "delete")

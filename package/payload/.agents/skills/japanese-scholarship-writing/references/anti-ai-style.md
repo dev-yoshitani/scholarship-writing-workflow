@@ -72,11 +72,11 @@
 
 ## Layer D: `yomiyasu` 連携による仕上げ推敲（`agent-core/writing/manifest/versions.json` 準拠）
 
-`draft_audit.py` の `find_yomiyasu_dir()`（シャドーイング防止付き）により解決された `yomiyasu` スキルを用い、Layer A〜B の修正後に `yomiyasu/SKILL.md` の手順に従って仕上げ推敲を行う。
+`draft_audit.py` の `find_yomiyasu_dir()`（シャドーイング防止付き）により解決された `yomiyasu` を、Layer A〜B の修正後の仕上げに使う。`essay` では `yomiyasu/SKILL.md` の手順に従う。`short` では SKILL.md を読まず、`draft_audit.py audit --yomiyasu-lint` の指摘だけを使う（`short-application.md` 5）。
 
 1. **文書の種類の指定（重要）**:
    - **小論文・懸賞論文（`essay`）**: `--doc-type paper --stance=説明 --fact-gaps` を基準にし、学術的な慎重表現（と考えられる、可能性がある、の範囲では）や引用番号 `[n]`・数値・単位を壊さない（`yomiyasu/references/doc-types/paper.md` 準拠）。
-   - **奨学金申請書（`short`）**: `--doc-type essay --stance=説明` を基準にし、書き手の一人称（「私」）・体験の語り・熱意を残しつつ、不自然な比喩・不要な「もちろん、」・2文の否定対比・漢語の詰まり・過剰な読点（`pause_comma`）・ダッシュ装飾だけを取り除く。
+   - **奨学金申請書（`short`）**: `--yomiyasu-doc-type essay` の lint 結果を見て、書き手の一人称（「私」）・体験の語り・熱意を残しつつ、不自然な比喩・不要な「もちろん、」・2文の否定対比・漢語の詰まり・過剰な読点（`pause_comma`）・ダッシュ装飾だけを取り除く。
 2. **プロジェクト固有パターン検査（`.yomiyasu-words/`）**:
    - ワークスペースの `.yomiyasu-words/flag-patterns.txt`（共通13パターン＋奨学金固有2パターンの合成版）が `yomiyasu_lint.py` で自動的にチェックされる（`draft_audit.py audit --yomiyasu-lint`）。
 3. **提出ファイルへの隔離と回帰確認**:

@@ -141,7 +141,7 @@ def build_prompt(case_name: str, action: str, *, track: str, adapter: str | None
             f"- 手順:\n"
             f"  1. `python -B -X utf8 {scripts}/resolve_material_db.py --json` で最新共通素材DBを確認する（健康・家計情報は本人明示許可時のみ）。\n"
             f"  2. 設問の文字数条件・軸を確認し、本人視点の自然な日本語で執筆する。\n"
-            f"  3. `yomiyasu` で AI感を除去し、`draft_audit.py audit --count-mode form --auto-db --yomiyasu-lint` で文字数・表現・DB境界を検証する。\n"
+            f"  3. `draft_audit.py audit --count-mode form --auto-db --yomiyasu-lint` で文字数・表現・DB境界を検証し、`[yomiyasu]` の指摘を見て AI感を局所的に除く（`yomiyasu` の SKILL.md は読まない）。\n"
             f"- 注意: short トラックでは過度に重い手順を省き、簡潔に一気通貫で仕上げる。防衛的AI語やAI目線は使わない。"
         )
 
@@ -207,7 +207,7 @@ def build_prompt(case_name: str, action: str, *, track: str, adapter: str | None
         f"$japanese-scholarship-writing を使い、案件 `{safe}`（track: {track}）の執筆・修正・検証を Codex 主担当で進めてください。\n\n"
         f"- 開始時に `python -B -X utf8 {scripts}/resolve_material_db.py --json` で最新共通素材DBを確認する。\n"
         f"- `essay` の場合は `tsuzuri`（一時 `TSUZURI_REGISTRY`, `TSUZURI_NO_GITIGNORE=1`）→ `yomiyasu` → `draft_audit.py audit --auto-db --yomiyasu-lint` → 必要時 `build_docx.py` ＋ `validate_artifacts.py` を実施し、最終版は `scholarship_verifier` で独立確認する。\n"
-        f"- `short` の場合は `yomiyasu` → `draft_audit.py audit --count-mode form --auto-db --yomiyasu-lint` で簡潔に仕上げる。\n"
+        f"- `short` の場合は `yomiyasu` の SKILL.md を読まず、`draft_audit.py audit --count-mode form --auto-db --yomiyasu-lint` の指摘だけで簡潔に仕上げる。\n"
         f"- 防衛的AI語やAI目線を使わず、自然な本人視点で書く。"
     )
 

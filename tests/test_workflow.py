@@ -611,6 +611,105 @@ class TestScholarshipWorkflow(unittest.TestCase):
             ops = install_all.build_plan(**kw)
             self.assertTrue(any(o.kind == "delete" and o.target == dropped for o in ops))
 
+    def test_install_all_retires_vendored_agent_core(self) -> None:
+        """Copies placed by the unreleased build that shipped agent-core in lib/ are cleaned without a ledger."""
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            ws, ag, cx = base / "workspace", base / "ag", base / "cx"
+            ws.mkdir()
+            skill = cx / "japanese-scholarship-writing"
+            vendored = [
+                skill / "lib" / "CORE_COMMIT",
+                skill / "lib" / "agent_core" / "__init__.py",
+                skill / "lib" / "agent_core" / "_bundled" / "writing" / "vendor" / "yomiyasu" / "SKILL.md",
+                skill / "scripts" / "_core_path.py",
+            ]
+            for f in vendored:
+                f.parent.mkdir(parents=True, exist_ok=True)
+                f.write_text("# vendored\n", encoding="utf-8")
+            own_file = skill / "lib" / "my_notes.txt"
+            own_file.write_text("keep\n", encoding="utf-8")
+
+            kept: list[str] = []
+            kw = dict(workspace=ws, antigravity_skills=ag, codex_skills=cx, user_config=None)
+            ops = install_all.build_plan(**kw, kept_unknown=kept)
+            deleted = {o.target for o in ops if o.kind == "delete"}
+            for f in vendored:
+                self.assertIn(f, deleted)
+            self.assertIn("codex_japanese-scholarship-writing/lib/my_notes.txt", kept)
+            install_all.apply_plan(ops, ws)
+            for f in vendored:
+                self.assertFalse(f.exists())
+            self.assertFalse((skill / "lib" / "agent_core").exists())
+            self.assertTrue(own_file.is_file())
+            self.assertFalse((SKILL_DIR / "lib").exists(), "the payload must not ship agent-core")
+
+    def test_draft_audit_reports_missing_agent_core(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            draft = Path(tmp) / "draft.md"
+            draft.write_text("本文です。\n", encoding="utf-8")
+            blocker = Path(tmp) / "block"
+            (blocker / "agent_core").mkdir(parents=True)
+            (blocker / "agent_core" / "__init__.py").write_text("raise ImportError('blocked for test')\n", encoding="utf-8")
+            env = dict(os.environ, PYTHONPATH=str(blocker), PYTHONIOENCODING="utf-8")
+            proc = subprocess.run(
+                [sys.executable, "-B", "-X", "utf8", str(SCRIPTS_DIR / "draft_audit.py"), "audit", str(draft)],
+                capture_output=True, text=True, encoding="utf-8", env=env,
+            )
+            self.assertEqual(proc.returncode, 2)
+            self.assertIn("agent-core", proc.stderr)
+            self.assertIn("pip install", proc.stderr)
+
+    def test_resolve_material_db_warns_about_newer_unconventional_md(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tdir = Path(tmp)
+            db = tdir / "奨学金応募文章・共通素材DB（2026-10-03更新）.md"
+            db.write_text((FIXTURES_DIR / "dummy_db_2026-10-03.md").read_text(encoding="utf-8"), encoding="utf-8")
+            newer = tdir / "db_2026_12_5.md"
+            newer.write_text("# 架空の新しいDB\n", encoding="utf-8")
+            (tdir / "db_2026_09_1.md").write_text("# 古い\n", encoding="utf-8")
+            for name in ("AGENTS.md", "feedback.md", "志望動機メモ.md", "db_backup_2026_12_9.md"):
+                (tdir / name).write_text("x\n", encoding="utf-8")
+            os.utime(db, (1_700_000_000, 1_700_000_000))
+
+            found = resolve_material_db.find_newer_unconventional_mds(db)
+            self.assertEqual([p.name for p in found], ["db_2026_12_5.md"])
+
+            undated_db = tdir / "素材メモ.md"
+            undated_db.write_text("x\n", encoding="utf-8")
+            self.assertIn(undated_db.resolve(), resolve_material_db.find_newer_unconventional_mds(db))
+            undated_db.unlink()
+
+            env = dict(os.environ, SCHOLARSHIP_MATERIAL_DB=str(tdir), PYTHONIOENCODING="utf-8")
+            cmd = [sys.executable, "-B", "-X", "utf8", str(SCRIPTS_DIR / "resolve_material_db.py")]
+            proc = subprocess.run([*cmd, "--json"], capture_output=True, text=True, encoding="utf-8", env=env)
+            self.assertEqual(proc.returncode, 0)
+            meta = json.loads(proc.stdout)
+            self.assertEqual(Path(meta["path"]), db.resolve())
+            self.assertEqual(len(meta["warnings"]), 1)
+            self.assertIn("db_2026_12_5.md", meta["warnings"][0])
+            self.assertIn("WARNING", proc.stderr)
+
+            proc = subprocess.run([*cmd, "--print-path"], capture_output=True, text=True, encoding="utf-8", env=env)
+            self.assertEqual(proc.returncode, 0)
+            self.assertEqual(proc.stdout.strip(), str(db.resolve()))
+
+            proc = subprocess.run([*cmd, "--db", str(db), "--json"], capture_output=True, text=True, encoding="utf-8", env=env)
+            self.assertEqual(proc.returncode, 0)
+            self.assertEqual(json.loads(proc.stdout)["warnings"], [])
+
+    def test_skill_md_is_an_entry_point(self) -> None:
+        import re
+
+        text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+        self.assertLessEqual(len(text.splitlines()), 60)
+        self.assertNotIn("adapters/", text)
+        for rel in re.findall(r"\]\((references/[^)#]+)", text):
+            self.assertTrue((SKILL_DIR / rel).is_file(), msg=rel)
+        short_doc = (SKILL_DIR / "references" / "short-application.md").read_text(encoding="utf-8")
+        self.assertIn("`yomiyasu/SKILL.md` を読まない", short_doc)
+        self.assertIn("--yomiyasu-lint", short_doc)
+
     def test_skill_docs_only_reference_shipped_scripts(self) -> None:
         import re
 
