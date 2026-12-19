@@ -125,6 +125,42 @@ def _sha256(raw: bytes) -> str:
     return hashlib.sha256(raw).hexdigest()
 
 
+def _is_link_or_junction(path: Path) -> bool:
+    """Detect symlink or Windows NTFS junction (Python 3.10+ compatible)."""
+    if path.is_symlink():
+        return True
+    if hasattr(os.path, "isjunction") and os.path.isjunction(path):
+        return True
+    try:
+        st = path.lstat()
+        return bool(getattr(st, "st_file_attributes", 0) & 0x400)  # FILE_ATTRIBUTE_REPARSE_POINT
+    except OSError:
+        return False
+
+
+def _assert_no_link_on_path(target: Path, *, stop_at: Path | None = None) -> None:
+    """Abort before reading/writing/deleting through a symlink or junction."""
+    cur = target
+    stop = stop_at.resolve() if stop_at is not None else None
+    visited: set[Path] = set()
+    while cur not in visited:
+        visited.add(cur)
+        if _is_link_or_junction(cur):
+            raise ValueError(
+                f"書き込み先がシンボリックリンク/ジャンクションのため安全停止しました: {cur}\n"
+                "リンク運用環境ではインストーラではなく、リンク先正本の git pull で更新してください。"
+            )
+        if stop is not None:
+            try:
+                if cur.resolve() == stop:
+                    break
+            except OSError:
+                pass
+        if cur.parent == cur:
+            break
+        cur = cur.parent
+
+
 def _atomic_write(path: Path, data: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, tmp_name = tempfile.mkstemp(prefix=".tmp_swf_", dir=str(path.parent))
@@ -322,6 +358,7 @@ def build_plan(
         domain_targets.append(("codex_japanese-scholarship-writing", codex_skills.resolve() / "japanese-scholarship-writing"))
 
     for label, target_dir in domain_targets:
+        _assert_no_link_on_path(target_dir)
         existing_map = _collect_tree_bytes(target_dir)
         previously_installed = prev_managed.get(label, set())
         for rel, new_raw in domain_src_map.items():
@@ -351,6 +388,7 @@ def build_plan(
                 (f"antigravity_{skill_name}", antigravity_skills.resolve() / skill_name),
                 (f"codex_{skill_name}", codex_skills.resolve() / skill_name),
             ):
+                _assert_no_link_on_path(target_dir)
                 if resolver is not None and target_dir.is_dir() and skill_name in ("tsuzuri", "yomiyasu"):
                     st = resolver.classify_skill(skill_name, target_dir)["status"]
                     if st == "custom_or_unknown" and not force_overwrite_custom:
@@ -371,6 +409,10 @@ def build_plan(
         ws_legacy = ws / ".agents" / "skills" / legacy_skill
         if not ws_legacy.is_dir():
             continue
+        if _is_link_or_junction(ws_legacy):
+            raise ValueError(
+                f"ワークスペース内の {ws_legacy} がシンボリックリンク/ジャンクションのため安全停止しました。"
+            )
         should_remove = False
         if resolver is not None:
             st = resolver.classify_skill(legacy_skill, ws_legacy)["status"]
@@ -532,6 +574,8 @@ def build_plan(
 def apply_plan(ops: list[Operation], workspace: Path) -> Path | None:
     if not ops:
         return None
+    for op in ops:
+        _assert_no_link_on_path(op.target)
     stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
     backup_root = workspace.resolve() / ".workflow-backups" / stamp
     backup_root.mkdir(parents=True, exist_ok=True)
