@@ -978,6 +978,49 @@ class TestScholarshipWorkflow(unittest.TestCase):
             self.assertIn("user_config/config.json", skipped)
             self.assertFalse(any(op.target == existing_uc.resolve() for op in ops))
 
+    def test_install_all_refuses_link_or_junction_target(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            ws = base / "ws"
+            ag = base / "ag"
+            cx = base / "cx"
+            real_target = base / "real_skill_repo"
+            real_target.mkdir()
+            sentinel = real_target / "KEEP_ME.txt"
+            sentinel.write_text("source repo content\n", encoding="utf-8")
+            (ws / ".agents" / "skills").mkdir(parents=True)
+            link_path = ws / ".agents" / "skills" / "japanese-scholarship-writing"
+            if sys.platform == "win32":
+                proc = subprocess.run(
+                    ["cmd", "/c", "mklink", "/J", str(link_path), str(real_target)],
+                    capture_output=True, text=True, check=False,
+                )
+                if proc.returncode != 0:
+                    self.skipTest(
+                        "junction could not be created here: "
+                        + (proc.stderr or "") + (proc.stdout or "")
+                    )
+            else:
+                link_path.symlink_to(real_target, target_is_directory=True)
+            try:
+                self.assertTrue(install_all._is_link_or_junction(link_path))
+                with self.assertRaises(ValueError) as ctx:
+                    install_all.build_plan(
+                        workspace=ws,
+                        antigravity_skills=ag,
+                        codex_skills=cx,
+                        user_config=None,
+                        sync_global=False,
+                    )
+                self.assertIn("ジャンクション", str(ctx.exception))
+                self.assertEqual(sentinel.read_text(encoding="utf-8"), "source repo content\n")
+            finally:
+                if link_path.exists():
+                    if sys.platform == "win32":
+                        subprocess.run(["cmd", "/c", "rmdir", str(link_path)], check=False)
+                    else:
+                        link_path.unlink()
+
     def test_no_pii_in_repo(self) -> None:
         import re
         # Generic public-safe privacy/secret/machine-path checks (zero personal tokens stored in repo).

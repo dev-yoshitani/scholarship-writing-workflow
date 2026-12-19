@@ -1,6 +1,6 @@
 # 奨学金・小論文・懸賞論文 執筆・検証ワークフロー（v2.1）
 
-共通基盤 **`dev-yoshitani/agent-core/writing`**（`tsuzuri`・`yomiyasu`・`review-core`・`adapters/`）と連携し、環境非依存の抽象ロール（Author / Reviewer / Verifier）で奨学金申請書・小論文・懸賞論文を作成・検証するワークフロー（`japanese-scholarship-writing`）のソースリポジトリです。外部スキルの正規バージョンは `core-lock.json` および `agent-core/writing/manifest/versions.json` で一元管理します。
+共通基盤 **`dev-yoshitani/agent-core/writing`**（`tsuzuri`・`yomiyasu`・`review-core`・`adapters/`）と連携し、環境非依存の抽象ロール（Author / Reviewer / Verifier）で奨学金申請書・小論文・懸賞論文を作成・検証するワークフロー（`japanese-scholarship-writing`）のソースリポジトリです。外部スキルの正規バージョンは `agent-core/writing/manifest/versions.json` で一元管理します。
 
 ## 主な特徴
 
