@@ -175,6 +175,17 @@ class TestScholarshipWorkflow(unittest.TestCase):
         same_res = draft_audit.compare_versions(before, before)
         self.assertEqual(same_res["status"], "PASS")
 
+        active_before = (
+            "# テスト\n測った流量が仕様値より少なかったため、ポンプの劣化が疑われた[1]。\n"
+            "# 参考文献一覧\n[1] 資料\n# 生成AIの利用に関する注記\n利用した。\n"
+        )
+        active_after = (
+            "# テスト\n測った流量が仕様値より少なかったため、私はポンプの劣化を疑った[1]。\n"
+            "# 参考文献一覧\n[1] 資料\n# 生成AIの利用に関する注記\n利用した。\n"
+        )
+        active_res = draft_audit.compare_versions(active_before, active_after)
+        self.assertEqual(active_res["status"], "PASS", msg=f"Active voice hedge should not escalate: {active_res['findings']}")
+
     def test_char_count_modes(self) -> None:
         sample = "# 題目\n\n# 梗概\nあいうえお。\n\n# 本文\n## 1. 導入\nかきくけこ[1]。\n\n| A | B |\n| --- | --- |\n| 12 | 34 |\n\n# 参考文献一覧\n[1] テスト文献\n\n# 生成AIの利用に関する注記\n利用した。\n"
         si = draft_audit.compute_counts(sample, "showa-ikeda")
@@ -280,9 +291,14 @@ class TestScholarshipWorkflow(unittest.TestCase):
             handoff_s1 = Path(s1["handoff_path"]).read_text(encoding="utf-8")
             self.assertNotIn("前回の極秘判定: 重大指摘99件", handoff_s1)
             self.assertIn("盲検保護", handoff_s1)
+            self.assertIn("Keep候補", handoff_s1)
+            self.assertIn("声の弱体化・掘り起こし", handoff_s1)
+            return_s1 = Path(s1["return_prompt_path"]).read_text(encoding="utf-8")
+            self.assertIn("Keep候補", return_s1)
             self.assertIsNotNone(s1["swarm_prompt_path"])
             swarm_txt = Path(s1["swarm_prompt_path"]).read_text(encoding="utf-8")
             self.assertTrue(swarm_txt.startswith("/swarm "))
+            self.assertIn("Keep候補", swarm_txt)
 
             draft_path.write_text(draft_path.read_text(encoding="utf-8") + "\n追記段落。\n", encoding="utf-8")
             (root / ".yomiyasu-words").mkdir(parents=True, exist_ok=True)
